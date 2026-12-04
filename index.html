@@ -130,6 +130,13 @@
 <script>
 (function () {
   var current = 1;
+  var done = false; // true once Matt's face has been tapped: back to PROPOSE, no more links
+
+  function finish() {
+    done = true;
+    document.querySelector("#s1 .hot").remove();
+    try { sessionStorage.setItem("done", "1"); } catch (e) {}
+  }
 
   function show(n) {
     current = n;
@@ -141,23 +148,27 @@
 
   // Come back to the same slide if the phone reloads the page after locking.
   var saved = 1;
-  try { saved = parseInt(sessionStorage.getItem("slide"), 10) || 1; } catch (e) {}
-  if (saved < 1 || saved > 3) saved = 1;
+  try {
+    saved = parseInt(sessionStorage.getItem("slide"), 10) || 1;
+    if (sessionStorage.getItem("done") === "1") finish();
+  } catch (e) {}
+  if (done || saved < 1 || saved > 3) saved = 1;
   show(saved);
   try { history.replaceState({ s: saved }, ""); } catch (e) {}
 
   document.querySelectorAll(".hot").forEach(function (btn) {
     btn.addEventListener("click", function () {
       var n = parseInt(btn.getAttribute("data-go"), 10);
-      if (n === current) return;
+      if (done || n === current) return;
+      if (btn.closest("#s3")) finish(); // the last tap: show the message, with no way back in
       show(n);
       try { history.pushState({ s: n }, ""); } catch (e) {}
     });
   });
 
-  // Phone back button steps back a slide.
+  // Phone back button steps back a slide, until the end. After that it stays on the message.
   window.addEventListener("popstate", function (e) {
-    show((e.state && e.state.s) || 1);
+    show(done ? 1 : ((e.state && e.state.s) || 1));
   });
 })();
 </script>
